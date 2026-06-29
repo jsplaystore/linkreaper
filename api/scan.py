@@ -1,7 +1,9 @@
-import json
+from flask import Flask, request, jsonify
 import requests
 from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
+
+app = Flask(__name__)
 
 TIMEOUT = 8
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; DeadLinkScanner/1.0)"}
@@ -43,25 +45,23 @@ def is_broken(status):
         return status >= 400
     return True
 
-def handler(request):
-    if request.method != "POST":
-        return {"error": "Method not allowed"}, 405
-
+@app.route("/api/scan", methods=["POST"])
+def scan():
     try:
         data = request.get_json()
         url = data.get("url", "").strip()
         if not url:
-            return {"error": "No URL provided"}, 400
+            return jsonify({"error": "No URL provided"}), 400
         if not url.startswith(("http://", "https://")):
             url = "https://" + url
     except Exception:
-        return {"error": "Invalid request"}, 400
+        return jsonify({"error": "Invalid request"}), 400
 
     try:
         html = fetch_page(url)
         page_status = "WORKING"
     except Exception as e:
-        return {"error": f"Could not fetch {url}: {str(e)}", "page_status": "BROKEN"}, 200
+        return jsonify({"error": f"Could not fetch {url}: {str(e)}", "page_status": "BROKEN"}), 200
 
     links_found = extract_links(html, url)
     results = []
@@ -74,10 +74,10 @@ def handler(request):
         })
 
     broken = [r for r in results if r["broken"]]
-    return {
+    return jsonify({
         "page_status": page_status,
         "links": results,
         "total": len(results),
         "ok_count": len(results) - len(broken),
         "broken_count": len(broken),
-    }
+    })
