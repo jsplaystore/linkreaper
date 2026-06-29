@@ -1,9 +1,10 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_file
 import requests
 from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
+import os
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder=os.path.join(os.path.dirname(__file__), '..', 'public'), static_url_path='')
 
 TIMEOUT = 8
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; DeadLinkScanner/1.0)"}
@@ -44,6 +45,10 @@ def is_broken(status):
     if isinstance(status, int):
         return status >= 400
     return True
+
+@app.route("/")
+def index():
+    return send_file(os.path.join(os.path.dirname(__file__), '..', 'public', 'index.html'))
 
 @app.route("/api/scan", methods=["POST"])
 def scan():
